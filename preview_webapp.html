@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RET Preview — Alejandra Donoso</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;color:#1e293b;line-height:1.5}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 60%,#3b82f6 100%);padding:20px 32px 18px;color:#fff}
+.hdr-inner{max-width:1200px;margin:0 auto}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.hdr-icon{width:42px;height:42px;background:rgba(255,255,255,.18);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.hdr-title{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.hdr-sub{font-size:11px;color:#93c5fd;margin-top:3px;letter-spacing:.2px}
+.live{display:flex;align-items:center;gap:5px;font-size:11px;color:#86efac;font-weight:600;background:rgba(255,255,255,.1);padding:6px 12px;border-radius:20px}
+.live-dot{width:6px;height:6px;background:#22c55e;border-radius:50%;animation:lp 2s ease-in-out infinite}
+@keyframes lp{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* KPI STRIP */
+.kpi-strip{display:flex;gap:10px}
+.kpi{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 18px;min-width:0;transition:background .2s;cursor:default}
+.kpi:hover{background:rgba(255,255,255,.16)}
+.kpi-l{font-size:9px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.kpi-v{font-size:26px;font-weight:800;color:#fff;letter-spacing:-.5px}
+.kpi-d{font-size:10px;margin-top:4px}
+.kpi.kpi-bad .kpi-d{color:#fca5a5}.kpi.kpi-warn .kpi-d{color:#fde68a}.kpi.kpi-ok .kpi-d{color:#86efac}.kpi.kpi-info .kpi-d{color:#bae6fd}
+.kpi-vs{font-size:10px;margin-top:3px;opacity:.7;letter-spacing:.1px}
+
+/* TABS */
+.tabs-wrap{background:#fff;border-bottom:1px solid #e8eef4;position:sticky;top:0;z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+.tabs-inner{max-width:1200px;margin:0 auto;display:flex;padding:0 32px;overflow-x:auto;gap:2px}
+.tab{padding:15px 22px;font-size:13px;font-weight:600;color:#94a3b8;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:7px;font-family:inherit;letter-spacing:-.1px}
+.tab:hover{color:#2563eb;background:rgba(37,99,235,.04)}
+.tab.active{color:#1d4ed8;border-bottom-color:#1d4ed8}
+.badge{background:#eff6ff;color:#3b82f6;font-size:10px;font-weight:800;padding:2px 9px;border-radius:20px;min-width:26px;text-align:center}
+.tab.active .badge{background:#1d4ed8;color:#fff}
+
+/* MAIN */
+.main{max-width:1200px;margin:0 auto;padding:24px 32px}
+.panel{display:none}.panel.active{display:block}
+
+/* DASH GRID */
+.dash-grid{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:16px}
+
+/* CARDS */
+.card{background:#fff;border-radius:16px;padding:20px 24px;box-shadow:0 2px 16px rgba(0,0,0,.05);margin-bottom:16px}
+.card-title{font-size:10px;font-weight:700;color:#c4cdd6;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px}
+
+/* URGENTE */
+.urgente-card{background:linear-gradient(135deg,#fff1f2,#fff8f8);border:1px solid #fecdd3;border-radius:16px;padding:18px 22px;margin-bottom:16px}
+.urg-title{font-size:11px;font-weight:700;color:#e11d48;margin-bottom:14px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.6px}
+.urg-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.urg-scroll::-webkit-scrollbar{height:3px}
+.urg-scroll::-webkit-scrollbar-track{background:#fee2e2;border-radius:2px}
+.urg-scroll::-webkit-scrollbar-thumb{background:#fca5a5;border-radius:2px}
+.urg-item{flex:0 0 192px;background:#fff;border:1px solid #fecdd3;border-radius:12px;padding:13px;box-shadow:0 2px 8px rgba(225,29,72,.05);cursor:default}
+.urg-item.urg-collapsed .urg-detail{display:none}
+.urg-rank{font-size:10px;color:#cbd5e1;display:flex;justify-content:space-between;margin-bottom:8px;align-items:center}
+.urg-r-badge{font-size:9px;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:.3px}
+.rb-alto{background:#fee2e2;color:#dc2626}.rb-medio{background:#fef3c7;color:#d97706}
+.urg-name{font-size:13px;font-weight:700;color:#0f172a;margin-bottom:5px;cursor:pointer;word-break:break-all;line-height:1.35;display:flex;align-items:flex-start;gap:5px}
+.urg-name:hover{color:#2563eb}
+.urg-name.copied{color:#16a34a}
+.copy-hint{font-size:12px;opacity:.3;flex-shrink:0;margin-top:1px;transition:opacity .15s;user-select:none}
+.urg-name:hover .copy-hint{opacity:.7}
+.urg-detail{font-size:10px;color:#94a3b8;line-height:1.4}
+.dist-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dist-stat{background:#fafafa;border-radius:12px;padding:14px 12px;text-align:center}
+.dist-n{font-size:30px;font-weight:800;line-height:1;margin-bottom:6px}
+.dist-l{font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px}
+
+/* AI */
+.ai-card{background:linear-gradient(135deg,#f0f4ff,#f5f0ff);border-radius:16px;padding:20px 24px;margin-bottom:16px;border:1px solid #e0e7ff}
+.ai-head{font-size:10px;font-weight:700;color:#6366f1;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.ai-item{font-size:12px;color:#3730a3;padding:7px 0 7px 14px;border-left:2px solid #a5b4fc;margin-bottom:6px;line-height:1.65}
+
+/* INSTRUCCIONES */
+.instruc-row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #f8fafc;align-items:flex-start;cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px;transition:background .15s}
+.instruc-row:hover{background:#f0f4f8}
+.instruc-row:last-child{border-bottom:none}
+.i-dot{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-top:1px}
+.i-txt{flex:1;font-size:13px;color:#475569;line-height:1.65}
+.i-txt strong{color:#0f172a}
+.i-go{font-size:14px;color:#c4cdd6;margin-top:3px;flex-shrink:0;transition:color .15s}
+.instruc-row:hover .i-go{color:#2563eb}
+
+/* FILTER PILLS */
+.fpill{padding:5px 14px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #e8eef4;background:#f8fafc;color:#64748b;transition:all .15s;font-family:inherit}
+.fpill:hover{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff}
+.fpill.active{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 2px 8px rgba(29,78,216,.18)}
+.fpill-label{font-size:10px;color:#b0bec5;font-weight:700;align-self:center;text-transform:uppercase;letter-spacing:.6px}
+.fpill-sep{width:1px;height:18px;background:#e2e8f0;align-self:center;margin:0 2px;flex-shrink:0}
+
+/* COMPARATIVO (usado en Clientes M0) */
+.cmp-card{background:#fff;border-radius:16px;padding:22px 26px;margin-bottom:16px;box-shadow:0 2px 16px rgba(0,0,0,.05)}
+.cmp-head{font-size:10px;font-weight:700;color:#c4cdd6;text-transform:uppercase;letter-spacing:1px;margin-bottom:20px}
+.cmp-row{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.cmp-lbl{font-size:11px;color:#475569;font-weight:600;width:72px;flex-shrink:0;display:flex;align-items:flex-start;flex-direction:column;gap:1px;line-height:1.3}
+.cmp-badge{font-size:9px;font-weight:700;padding:1px 6px;border-radius:8px}
+.cmp-wrap{flex:1;background:#f1f5f9;border-radius:6px;height:24px;overflow:hidden}
+.cmp-bar{height:100%;border-radius:6px}
+.cmp-val{font-size:14px;font-weight:800;width:50px;text-align:right;flex-shrink:0}
+.cmp-footer{font-size:12px;font-weight:600;margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;display:flex;align-items:center;gap:8px}
+
+/* PACE CARD (ritmo normalizado) */
+.pace-card{background:#fff;border-radius:16px;margin-bottom:16px;box-shadow:0 2px 16px rgba(0,0,0,.05);overflow:hidden}
+.pace-head{background:#f8fafc;padding:16px 22px;border-bottom:1px solid #f1f5f9}
+.pace-title{font-size:10px;font-weight:700;color:#c4cdd6;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}
+.pace-explain{font-size:11px;color:#64748b;line-height:1.55}
+.pace-explain strong{color:#334155}
+.pace-rows{padding:20px 22px 16px}
+.pace-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.pace-row:last-child{margin-bottom:0}
+.pace-lbl{width:72px;flex-shrink:0;font-size:11px;font-weight:600;color:#475569;line-height:1.3}
+.pace-lbl small{font-size:9px;color:#94a3b8;font-weight:400;display:block;margin-top:1px}
+.pace-bar-wrap{flex:1;background:#f1f5f9;border-radius:6px;height:20px;overflow:hidden}
+.pace-row-current .pace-bar-wrap{background:#ede9fe}
+.pace-bar{height:100%;border-radius:6px}
+.pace-pct{width:48px;text-align:right;font-size:17px;font-weight:800;flex-shrink:0}
+.pace-anchor{font-size:10px;color:#94a3b8;width:140px;flex-shrink:0;line-height:1.4}
+.pace-anchor strong{color:#334155}
+.pace-footer{padding:13px 22px;border-top:1px solid #f1f5f9;display:flex;align-items:center;gap:10px;font-size:11px}
+.pace-footer-txt{flex:1;color:#475569;line-height:1.4}
+.pace-footer-txt strong{color:#dc2626}
+.pace-days{font-size:10px;color:#64748b;background:#f1f5f9;padding:3px 12px;border-radius:20px;font-weight:600;flex-shrink:0;white-space:nowrap}
+
+/* INFO ROW */
+.info-row{font-size:11px;color:#64748b;padding:10px 16px;background:#fff;border-radius:10px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 1px 4px rgba(0,0,0,.04);line-height:1.6}
+.info-row strong{color:#334155}
+.info-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;white-space:nowrap}
+
+/* CLIENTES M1 cards */
+.cliente-card{background:#fff;border-radius:12px;padding:0;margin-bottom:8px;box-shadow:0 1px 6px rgba(0,0,0,.05);overflow:hidden;border:1px solid #f1f5f9}
+.cliente-hdr{background:#6a1b9a;padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;user-select:none}
+.cliente-hdr-m0{background:#8d2626}
+
+/* TABLA COMPACTA */
+.tbl-compact{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:11px}
+.tbl-compact th{background:#f8fafc;color:#94a3b8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:6px 10px;text-align:left;border-bottom:1px solid #f1f5f9}
+.tbl-compact td{padding:8px 10px;border-bottom:1px solid #f9fafb;color:#475569}
+.tbl-compact tr:last-child td{border-bottom:none}
+.tbl-compact tr:nth-child(even) td{background:#fafbfc}
+.risk-alto{display:inline-block;background:#fff1f2;border-left:3px solid #dc2626;padding:4px 8px;border-radius:0 4px 4px 0;font-size:10px;font-weight:700;color:#dc2626}
+.risk-medio{display:inline-block;background:#fffbeb;border-left:3px solid #d97706;padding:4px 8px;border-radius:0 4px 4px 0;font-size:10px;font-weight:700;color:#d97706}
+.sem-green{background:#dcfce7;color:#16a34a;font-weight:700;padding:2px 8px;border-radius:10px;font-size:10px}
+.sem-yellow{background:#fef9c3;color:#ca8a04;font-weight:700;padding:2px 8px;border-radius:10px;font-size:10px}
+.sem-red{background:#fee2e2;color:#dc2626;font-weight:700;padding:2px 8px;border-radius:10px;font-size:10px}
+
+/* SECCION WRAPPER */
+.sec{border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.05);margin-bottom:16px}
+.sec-hdr{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.sec-count{font-size:11px;font-weight:800;padding:3px 10px;border-radius:20px;color:#fff}
+.sec-desc{font-size:11px;color:rgba(0,0,0,.45);margin-left:auto}
+.sec-body{background:#fff;padding:14px 16px}
+.sec-title{font-size:13px;font-weight:700}
+
+@media(max-width:900px){
+  .dash-grid{grid-template-columns:1fr}
+  .hdr,.main,.tabs-inner{padding-left:16px;padding-right:16px}
+  .kpi-strip{flex-wrap:wrap}.kpi{flex:1 1 45%}
+}
+
+/* ESTADO HOY (checkboxes mockup) */
+.cliente-body{background:#fafbfc;border-top:1px solid #f1f5f9;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.state-btn{padding:5px 14px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #e2e8f0;background:#fff;color:#64748b;transition:all .18s;font-family:inherit;display:flex;align-items:center;gap:5px}
+.state-btn:hover{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff}
+.state-btn.rev-on{border-color:#2563eb;background:#dbeafe;color:#1d4ed8;font-weight:700}
+.state-btn.esc-on{border-color:#ea580c;background:#ffedd5;color:#c2410c;font-weight:700}
+.state-btn.acomp-on{border-color:#7c3aed;background:#ede9fe;color:#6d28d9;font-weight:700}
+.nota-input{flex:1;min-width:180px;border:1.5px solid #e2e8f0;border-radius:10px;padding:6px 12px;font-size:11px;font-family:inherit;color:#334155;outline:none;background:#fff;transition:border-color .15s}
+.nota-input:focus{border-color:#93c5fd}
+.nota-input::placeholder{color:#cbd5e1}
+.save-hint{font-size:10px;color:#94a3b8;white-space:nowrap}
+.estado-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:none}
+.estado-dot.visible{display:inline-block}
+.arrow-icon{font-size:11px;color:rgba(255,255,255,.4);transition:transform .2s;flex-shrink:0}
+.arrow-icon.open{transform:rotate(90deg)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="hdr-row">
+      <div class="hdr-left">
+        <div class="hdr-icon">📊</div>
+        <div>
+          <div class="hdr-title">Alejandra Donoso — Retención</div>
+          <div class="hdr-sub">Global66 · CX · Día 12 · 12/05/2026</div>
+        </div>
+      </div>
+      <div class="live" style="background:rgba(255,255,255,.08);color:#93c5fd"><span style="width:6px;height:6px;background:#60a5fa;border-radius:50%;display:inline-block;flex-shrink:0"></span> Datos al envío</div>
+    </div>
+    <div class="kpi-strip">
+      <div class="kpi kpi-bad">
+        <div class="kpi-l">M0 · B2C</div>
+        <div class="kpi-v">86.0%</div>
+        <div class="kpi-d">▼ -9.0pp · meta 95.0%</div>
+        <div class="kpi-vs" style="color:#fca5a5">↓ vs Abr: 91.4%</div>
+        <div class="kpi-vs" style="color:rgba(255,255,255,.6);margin-top:3px">86 retenidos de 100</div>
+        <div style="font-size:12px;font-weight:600;margin-top:5px;color:#fca5a5">Faltan 9 para KPI</div>
+        <div style="font-size:11px;margin-top:2px;color:#fcd34d">Faltan 4 para incentivo</div>
+      </div>
+      <div class="kpi kpi-bad">
+        <div class="kpi-l">M1 · B2C</div>
+        <div class="kpi-v">63.4%</div>
+        <div class="kpi-d">▼ -21.6pp · meta 85.0%</div>
+        <div class="kpi-vs" style="color:#fca5a5">↓ vs Abr: 80.2%</div>
+        <div class="kpi-vs" style="color:rgba(255,255,255,.6);margin-top:3px">133 retenidos de 210</div>
+        <div style="font-size:12px;font-weight:600;margin-top:5px;color:#fca5a5">Faltan 46 para KPI</div>
+        <div style="font-size:11px;margin-top:2px;color:#fcd34d">Faltan 35 para incentivo</div>
+      </div>
+      <div class="kpi kpi-info">
+        <div class="kpi-l">Casos M0 hoy</div>
+        <div class="kpi-v">48</div>
+        <div class="kpi-d">33 cerrar · 15 retener</div>
+      </div>
+      <div class="kpi kpi-warn">
+        <div class="kpi-l">Clientes M1</div>
+        <div class="kpi-v">210</div>
+        <div class="kpi-d">179 sin contacto</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="tabs-inner">
+    <button class="tab active" onclick="showTab('resumen',this)">Resumen</button>
+    <button class="tab" onclick="showTab('m0',this)">Casos M0 <span class="badge">48</span></button>
+    <button class="tab" onclick="showTab('rescatar',this)">Clientes M0 <span class="badge">18</span></button>
+    <button class="tab" onclick="showTab('m1',this)">Clientes M1 <span class="badge">210</span></button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- RESUMEN -->
+  <div id="p-resumen" class="panel active">
+
+    <div class="urgente-card">
+      <div class="urg-title">⚡ Urgente ahora — RETENER Riesgo Alto</div>
+      <div class="urg-scroll">
+        <div class="urg-item" ondblclick="this.classList.toggle('urg-collapsed')" title="Doble clic para colapsar">
+          <div class="urg-rank"><span>#1</span><span class="urg-r-badge rb-alto">ALTO</span></div>
+          <div class="urg-name" onclick="copiarEmail(this,event)" title="Clic para copiar"><span class="email-txt">jose.hernandez.haro@gmail.com</span><span class="copy-hint">⎘</span></div>
+          <div class="urg-detail">201d sin op. · Solicitud de Docs</div>
+        </div>
+        <div class="urg-item" ondblclick="this.classList.toggle('urg-collapsed')" title="Doble clic para colapsar">
+          <div class="urg-rank"><span>#2</span><span class="urg-r-badge rb-alto">ALTO</span></div>
+          <div class="urg-name" onclick="copiarEmail(this,event)" title="Clic para copiar"><span class="email-txt">agendaspersonalizadas28@gmail.com</span><span class="copy-hint">⎘</span></div>
+          <div class="urg-detail">73d sin op. · Docs/Esperando</div>
+        </div>
+        <div class="urg-item" ondblclick="this.classList.toggle('urg-collapsed')" title="Doble clic para colapsar">
+          <div class="urg-rank"><span>#3</span><span class="urg-r-badge rb-alto">ALTO</span></div>
+          <div class="urg-name" onclick="copiarEmail(this,event)" title="Clic para copiar"><span class="email-txt">calocho54@hotmail.com</span><span class="copy-hint">⎘</span></div>
+          <div class="urg-detail">71d sin op. · Escalado a OPs</div>
+        </div>
+        <div class="urg-item" ondblclick="this.classList.toggle('urg-collapsed')" title="Doble clic para colapsar">
+          <div class="urg-rank"><span>#4</span><span class="urg-r-badge rb-alto">ALTO</span></div>
+          <div class="urg-name" onclick="copiarEmail(this,event)" title="Clic para copiar"><span class="email-txt">mve212121@gmail.com</span><span class="copy-hint">⎘</span></div>
+          <div class="urg-detail">59d sin op. · Refendo no asignado</div>
+        </div>
+        <div class="urg-item" ondblclick="this.classList.toggle('urg-collapsed')" title="Doble clic para colapsar">
+          <div class="urg-rank"><span>#5</span><span class="urg-r-badge rb-medio">MEDIO</span></div>
+          <div class="urg-name" onclick="copiarEmail(this,event)" title="Clic para copiar"><span class="email-txt">mexatlantica@me.com</span><span class="copy-hint">⎘</span></div>
+          <div class="urg-detail">44d sin op. · Escalado a OPs</div>
+        </div>
+        <div class="urg-item" ondblclick="this.classList.toggle('urg-collapsed')" title="Doble clic para colapsar">
+          <div class="urg-rank"><span>#6</span><span class="urg-r-badge rb-medio">MEDIO</span></div>
+          <div class="urg-name" onclick="copiarEmail(this,event)" title="Clic para copiar"><span class="email-txt">dilabac@outlook.com</span><span class="copy-hint">⎘</span></div>
+          <div class="urg-detail">42d sin op. · Docs pendientes</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">Tendencia de retención — últimos meses</div>
+        <canvas id="chartTrend" height="110"></canvas>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">Distribución hoy</div>
+        <div class="dist-grid">
+          <div class="dist-stat" style="border-top:3px solid #10b981">
+            <div class="dist-n" style="color:#10b981">33</div>
+            <div class="dist-l">Cerrar hoy</div>
+          </div>
+          <div class="dist-stat" style="border-top:3px solid #ea580c">
+            <div class="dist-n" style="color:#ea580c">15</div>
+            <div class="dist-l">Retener</div>
+          </div>
+          <div class="dist-stat" style="border-top:3px solid #dc2626">
+            <div class="dist-n" style="color:#dc2626">18</div>
+            <div class="dist-l">Clientes M0</div>
+          </div>
+          <div class="dist-stat" style="border-top:3px solid #7c3aed">
+            <div class="dist-n" style="color:#7c3aed">210</div>
+            <div class="dist-l">Clientes M1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px"></div>
+
+    <!-- RITMO NORMALIZADO — mini resumen -->
+    <div style="display:flex;gap:12px;margin-bottom:16px">
+      <div style="flex:1;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 12px rgba(0,0,0,.05)">
+        <div style="font-size:9px;font-weight:700;color:#c4cdd6;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Ritmo M0 · vs meta 95%</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:8px">
+          <span style="font-size:26px;font-weight:800;color:#dc2626">−3.5<span style="font-size:13px;font-weight:600">pp</span></span>
+          <span style="font-size:11px;color:#64748b;margin-bottom:4px">bajo el ritmo</span>
+        </div>
+        <div style="font-size:10px;color:#94a3b8">Llevas: <strong style="color:#0f172a">36.1%</strong> · Deberías: <strong style="color:#3b82f6">39.8%</strong> · Acum: <strong style="color:#475569">86.0%</strong></div>
+      </div>
+      <div style="flex:1;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 2px 12px rgba(0,0,0,.05)">
+        <div style="font-size:9px;font-weight:700;color:#c4cdd6;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Ritmo M1 · vs meta 85%</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:8px">
+          <span style="font-size:26px;font-weight:800;color:#dc2626">−9.0<span style="font-size:13px;font-weight:600">pp</span></span>
+          <span style="font-size:11px;color:#64748b;margin-bottom:4px">bajo el ritmo</span>
+        </div>
+        <div style="font-size:10px;color:#94a3b8">Llevas: <strong style="color:#0f172a">26.6%</strong> · Deberías: <strong style="color:#8b5cf6">35.6%</strong> · Acum: <strong style="color:#475569">63.4%</strong></div>
+      </div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-head">🧠 Análisis IA del día</div>
+      <div class="ai-item">Alto volumen de casos con documentación pendiente — 6 clientes llevan más de 60 días sin operar, riesgo crítico de no retener en M1.</div>
+      <div class="ai-item">La caída en M1 (63.4%) es la más pronunciada del equipo. Prioridad inmediata: contactar los 13 clientes con frecuencia 100% y sin seguimiento registrado.</div>
+      <div class="ai-item">Los 33 casos de CERRAR HOY son el quick win más seguro — cliente ya transaccionó, solo requiere acción administrativa en Salesforce.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Orden de trabajo sugerido — clic para ir</div>
+      <div class="instruc-row" onclick="irTab('m0')">
+        <div class="i-dot" style="background:#dcfce7;color:#15803d">1</div>
+        <div class="i-txt"><strong>Casos M0 → CERRAR HOY</strong> — 33 casos. El cliente ya transaccionó. Solo cerrar en Salesforce, sin contacto.</div>
+        <div class="i-go">→</div>
+      </div>
+      <div class="instruc-row" onclick="irTab('m0')">
+        <div class="i-dot" style="background:#ffedd5;color:#ea580c">2</div>
+        <div class="i-txt"><strong>Casos M0 → RETENER</strong> — 15 casos. Filtra Riesgo Alto primero. Sin retención hoy, baja al ~30% en M1.</div>
+        <div class="i-go">→</div>
+      </div>
+      <div class="instruc-row" onclick="irTab('rescatar')">
+        <div class="i-dot" style="background:#fee2e2;color:#dc2626">3</div>
+        <div class="i-txt"><strong>Clientes M0</strong> — 18 clientes con caso cerrado sin retener. Foco en Docs pendientes y Escalado IM/Tech.</div>
+        <div class="i-go">→</div>
+      </div>
+      <div class="instruc-row" onclick="irTab('m1')">
+        <div class="i-dot" style="background:#ede9fe;color:#7c3aed">4</div>
+        <div class="i-txt"><strong>Clientes M1</strong> — 210 clientes. Filtra Sin contacto + Retuvo M0 + 🟢 100% para la combinación más efectiva (~79%).</div>
+        <div class="i-go">→</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CASOS M0 -->
+  <div id="p-m0" class="panel">
+
+    <div class="info-row">
+      <span class="info-pill" style="background:#dcfce7;color:#16a34a">🟢 &lt;7d</span>
+      <span class="info-pill" style="background:#fef9c3;color:#ca8a04">🟡 7-14d</span>
+      <span class="info-pill" style="background:#fee2e2;color:#dc2626">🔴 &gt;14d</span>
+      <span class="fpill-sep"></span>
+      <span><strong>Riesgo Alto</strong> = ~30% retiene en M1 sin acción hoy</span>
+      <span class="fpill-sep"></span>
+      <span><strong>Riesgo Medio</strong> = ~55% — atender después de Alto</span>
+    </div>
+
+    <div style="background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="fpill-label">Ver por Riesgo M1</span>
+      <button class="fpill active">Todos (48)</button>
+      <button class="fpill" style="border-color:#fecaca;color:#dc2626">🔴 Riesgo Alto</button>
+      <button class="fpill" style="border-color:#fde68a;color:#d97706">🟡 Riesgo Medio</button>
+      <button class="fpill">Sin riesgo</button>
+    </div>
+
+    <!-- CERRAR HOY -->
+    <div class="sec">
+      <div class="sec-hdr" style="background:#e8f5e9">
+        <span style="font-size:16px">✅</span>
+        <span class="sec-title">CERRAR HOY</span>
+        <span class="sec-count" style="background:#43a047">33</span>
+        <span class="sec-desc">El cliente ya transaccionó — cerrar en Salesforce</span>
+      </div>
+      <div class="sec-body">
+        <table class="tbl-compact">
+          <tr><th>#Caso</th><th>Días sin op.</th><th>Descripción / Contexto</th><th>Apertura</th><th>Riesgo M1</th></tr>
+          <tr><td style="color:#1565c0">00123456</td><td style="text-align:center">3</td><td>Cliente transaccionó CLP 50.000 el 11/05</td><td style="text-align:center"><span class="sem-green">🟢 4d</span></td><td>—</td></tr>
+          <tr><td style="color:#1565c0">00123789</td><td style="text-align:center">7</td><td>Transferencia exitosa. Cierre pendiente</td><td style="text-align:center"><span class="sem-yellow">🟡 9d</span></td><td>—</td></tr>
+          <tr><td style="color:#1565c0">00124012</td><td style="text-align:center">12</td><td>Exchange completado. Caso abierto por error</td><td style="text-align:center"><span class="sem-yellow">🟡 11d</span></td><td>—</td></tr>
+          <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:8px;font-size:11px;font-style:italic">+ 30 casos más en producción</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- RETENER -->
+    <div class="sec">
+      <div class="sec-hdr" style="background:#fff3e0">
+        <span style="font-size:16px">🟠</span>
+        <span class="sec-title">RETENER</span>
+        <span class="sec-count" style="background:#fb8c00">15</span>
+      </div>
+      <div class="sec-body">
+        <table class="tbl-compact">
+          <tr><th>#Caso</th><th>Días sin op.</th><th>Descripción / Contexto</th><th>Apertura</th><th>Riesgo M1</th></tr>
+          <tr>
+            <td style="color:#1565c0">00125001</td>
+            <td style="text-align:center">201</td>
+            <td>Solicitud de Docs / Esperando respuesta</td>
+            <td style="text-align:center"><span class="sem-red">🔴 22d</span></td>
+            <td><span class="risk-alto">Alto<br><span style="font-size:9px;opacity:.8">Docs pendientes</span></span></td>
+          </tr>
+          <tr>
+            <td style="color:#1565c0">00125044</td>
+            <td style="text-align:center">73</td>
+            <td>Docs/Esperando respuesta del cliente</td>
+            <td style="text-align:center"><span class="sem-red">🔴 18d</span></td>
+            <td><span class="risk-alto">Alto<br><span style="font-size:9px;opacity:.8">Docs pendientes</span></span></td>
+          </tr>
+          <tr>
+            <td style="color:#1565c0">00125089</td>
+            <td style="text-align:center">44</td>
+            <td>Escalado a OPs - ticket #OPS-4421</td>
+            <td style="text-align:center"><span class="sem-yellow">🟡 12d</span></td>
+            <td><span class="risk-medio">Medio<br><span style="font-size:9px;opacity:.8">Escalado OPs</span></span></td>
+          </tr>
+          <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:8px;font-size:11px;font-style:italic">+ 12 casos más en producción</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- RETIPIFICAR -->
+    <div class="sec">
+      <div class="sec-hdr" style="background:#f3e5f5">
+        <span style="font-size:16px">🔁</span>
+        <span class="sec-title">RETIPIFICAR</span>
+        <span class="sec-count" style="background:#7b1fa2">3</span>
+        <span class="sec-desc">El cliente <strong>ya operó este mes</strong> pero el caso no tiene producto asignado — esto lo excluye de tu % M0. Asigna el producto y cierra hoy.</span>
+      </div>
+      <div class="sec-body">
+        <table class="tbl-compact">
+          <tr><th>#Caso</th><th>Días sin op.</th><th>Descripción / Contexto</th><th>Apertura</th><th>Riesgo M1</th></tr>
+          <tr>
+            <td style="color:#1565c0">00126201</td>
+            <td style="text-align:center">5</td>
+            <td><span style="display:inline-block;background:#f3e5f5;color:#7b1fa2;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;border:1px solid #7b1fa240">S/ Producto</span> · Retención M0 sin producto asignado</td>
+            <td style="text-align:center"><span class="sem-green">🟢 3d</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td style="color:#1565c0">00126389</td>
+            <td style="text-align:center">8</td>
+            <td><span style="display:inline-block;background:#f3e5f5;color:#7b1fa2;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;border:1px solid #7b1fa240">S/ Producto</span> · Cliente transaccionó, caso sin tipificar</td>
+            <td style="text-align:center"><span class="sem-yellow">🟡 7d</span></td>
+            <td>—</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- REVISAR TIPO SEC -->
+    <div class="sec">
+      <div class="sec-hdr" style="background:#e8f5e9">
+        <span style="font-size:16px">🔍</span>
+        <span class="sec-title">REVISAR TIPO SEC</span>
+        <span class="sec-count" style="background:#388e3c">2</span>
+        <span class="sec-desc">El cliente ya operó este mes pero el caso está tipificado como <strong>SEC</strong> — los casos SEC quedan fuera del cálculo M0. Verifica y corrige la tipificación.</span>
+      </div>
+      <div class="sec-body">
+        <table class="tbl-compact">
+          <tr><th>#Caso</th><th>Días sin op.</th><th>Descripción / Contexto</th><th>Apertura</th><th>Riesgo M1</th></tr>
+          <tr>
+            <td style="color:#1565c0">00126502</td>
+            <td style="text-align:center">4</td>
+            <td><span style="display:inline-block;background:#e8f5e9;color:#388e3c;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;border:1px solid #388e3c40">SEC</span> · Seguimiento cliente activo — ¿tipificación correcta?</td>
+            <td style="text-align:center"><span class="sem-green">🟢 3d</span></td>
+            <td>—</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- CORRECCIÓN URGENTE -->
+    <div class="sec">
+      <div class="sec-hdr" style="background:#fff8e1">
+        <span style="font-size:16px">⚠️</span>
+        <span class="sec-title">CORRECCIÓN URGENTE</span>
+        <span class="sec-count" style="background:#f59e0b">2</span>
+        <span class="sec-desc">Caso <strong>ya cerrado</strong>, cliente retuvo — pero la tipificación (SEC o sin producto) lo <strong>excluye de tu % M0</strong>. Corrígelo en Salesforce retroactivamente.</span>
+      </div>
+      <div class="sec-body">
+        <table class="tbl-compact">
+          <tr><th>#Caso</th><th>Tipo</th><th>Descripción / Contexto</th><th>Cierre</th><th>Impacto</th></tr>
+          <tr>
+            <td style="color:#1565c0">00125812</td>
+            <td style="text-align:center"><span style="display:inline-block;background:#fef3c7;color:#d97706;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;border:1px solid #d9770640">SEC</span></td>
+            <td>Caso cerrado como SEC — cliente transaccionó el 08/05</td>
+            <td style="text-align:center"><span class="sem-yellow">🟡 10/05</span></td>
+            <td style="text-align:center;color:#b45309;font-size:11px;font-weight:700">No cuenta<br>en M0</td>
+          </tr>
+          <tr>
+            <td style="color:#1565c0">00125944</td>
+            <td style="text-align:center"><span style="display:inline-block;background:#f3e5f5;color:#7b1fa2;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px;border:1px solid #7b1fa240">S/ Prod</span></td>
+            <td>Caso cerrado sin producto asignado — cliente ya operó</td>
+            <td style="text-align:center"><span class="sem-yellow">🟡 09/05</span></td>
+            <td style="text-align:center;color:#b45309;font-size:11px;font-weight:700">No cuenta<br>en M0</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CLIENTES M0 -->
+  <div id="p-rescatar" class="panel">
+
+    <!-- PACE CARD M0 -->
+    <div class="pace-card">
+      <div class="pace-head">
+        <div class="pace-title">Retención M0 — ritmo a día 13 de 31</div>
+        <div class="pace-explain">
+          Qué muestra: <strong>(resultado ÷ días del mes) × día de hoy</strong><br>
+          No es tu retención total — es la velocidad diaria normalizada para comparar los tres en la misma escala.
+        </div>
+      </div>
+      <div class="pace-rows">
+        <div class="pace-row">
+          <div class="pace-lbl">Deberías<small>a meta</small></div>
+          <div class="pace-bar-wrap"><div class="pace-bar" style="width:100%;background:linear-gradient(90deg,#2563eb,#60a5fa)"></div></div>
+          <div class="pace-pct" style="color:#2563eb">39.8%</div>
+          <div class="pace-anchor">→ cierra en <strong>95.0%</strong></div>
+        </div>
+        <div class="pace-row pace-row-current" style="--bar-bg:#dbeafe">
+          <div class="pace-lbl">Llevas<small>ritmo real</small></div>
+          <div class="pace-bar-wrap" style="background:#dbeafe"><div class="pace-bar" style="width:90.7%;background:linear-gradient(90deg,#1d4ed8,#3b82f6)"></div></div>
+          <div class="pace-pct" style="color:#1d4ed8">36.1%</div>
+          <div class="pace-anchor">→ real acum. <strong>86.0%</strong></div>
+        </div>
+        <div class="pace-row">
+          <div class="pace-lbl">Abr<small>mismo punto</small></div>
+          <div class="pace-bar-wrap"><div class="pace-bar" style="width:99.5%;background:#94a3b8"></div></div>
+          <div class="pace-pct" style="color:#64748b">39.6%</div>
+          <div class="pace-anchor">→ cerró <strong>91.4%</strong></div>
+        </div>
+      </div>
+      <div class="pace-footer">
+        <span style="font-size:16px">⚠️</span>
+        <span class="pace-footer-txt">Tu ritmo está <strong>3.7pp bajo el necesario</strong> para llegar a 95% al cierre del mes.</span>
+        <span class="pace-days">18 días restantes</span>
+      </div>
+    </div>
+
+    <div class="info-row">
+      Caso cerrado sin retener — todavía pueden operar.
+      <span class="fpill-sep"></span>
+      <span class="info-pill" style="background:#fce4ec;color:#880e4f">Compliance</span>
+      <span class="info-pill" style="background:#ffebee;color:#c62828">Docs pendientes</span>
+      <span class="info-pill" style="background:#fff3e0;color:#e65100">Escalado OPs</span>
+      <span class="info-pill" style="background:#fff8e1;color:#f57f17">Escalado IM/Tech</span>
+      <span class="fpill-sep"></span>
+      <span>Foco: <strong>Docs</strong> y <strong>Escalado IM/Tech</strong></span>
+    </div>
+
+    <div style="background:#fff;border-radius:12px 12px 0 0;padding:10px 14px 8px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid #f1f5f9">
+      <span class="fpill-label">Motivo:</span>
+      <button class="fpill active">Todos (18)</button>
+      <button class="fpill">Compliance</button>
+      <button class="fpill">Docs pendientes (3)</button>
+      <button class="fpill">Reactivación</button>
+      <button class="fpill">Escalado OPs (1)</button>
+      <button class="fpill">Escalado IM/Tech (1)</button>
+      <button class="fpill">Sin motivo / Otros (13)</button>
+    </div>
+    <div style="background:#fff;border-radius:0 0 12px 12px;padding:8px 14px 10px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="fpill-label">Estado hoy:</span>
+      <button class="fpill active" onclick="filtrarEstado('rescatar','todos',this)">Todos</button>
+      <button class="fpill" style="border-color:#fde68a;color:#92400e" onclick="filtrarEstado('rescatar','pendiente',this)">⏳ Sin revisar</button>
+      <button class="fpill" style="border-color:#bfdbfe;color:#1d4ed8" onclick="filtrarEstado('rescatar','revisado',this)">👁 Revisado</button>
+      <button class="fpill" style="border-color:#fed7aa;color:#c2410c" onclick="filtrarEstado('rescatar','escalado',this)">⚠️ Escalar a TL</button>
+      <button class="fpill" style="border-color:#ddd6fe;color:#6d28d9" onclick="filtrarEstado('rescatar','acompanando',this)">🤝 Acompañar</button>
+    </div>
+
+    <!-- Tarjetas clientes M0 -->
+    <div class="cliente-card" data-estado="pendiente" id="mc0-1">
+      <div class="cliente-hdr-m0 sec-hdr" style="background:#8d2626;cursor:pointer" onclick="toggleCard('mc0-1')">
+        <span>🇨🇱</span>
+        <span onclick="copiarEmail(this,event)" title="Clic para copiar email" style="font-size:13px;font-weight:700;color:#fff;flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:5px"><span class="email-txt">hugocebrian@gmail.com</span><span class="copy-hint" style="font-size:12px;opacity:.35;flex-shrink:0">⎘</span></span>
+        <span style="font-size:10px;color:rgba(255,255,255,.5)">ID 1676974</span>
+        <span class="info-pill" style="background:#ffebee;color:#c62828;border:1px solid #c6282840">Docs pendientes</span>
+        <span style="font-size:10px;color:rgba(255,255,255,.6)">Cierre 08/05/2026</span>
+        <span style="font-size:11px;color:#fff;font-weight:700">sin mov.</span>
+        <span class="estado-dot" id="dot-mc0-1"></span>
+        <span class="arrow-icon" id="arrow-mc0-1">▶</span>
+      </div>
+      <div class="cliente-body" id="body-mc0-1" style="display:none">
+        <button class="state-btn" id="rev-mc0-1" onclick="toggleState(event,'mc0-1','revisado')">👁 Revisado</button>
+        <button class="state-btn" id="esc-mc0-1" onclick="toggleState(event,'mc0-1','escalado')">⚠️ Escalar a TL</button>
+        <button class="state-btn" id="acomp-mc0-1" onclick="toggleState(event,'mc0-1','acompanando')">🤝 Acompañar</button>
+        <input class="nota-input" id="nota-mc0-1" type="text" placeholder="Nota rápida... (ej: opera en sistema pero no refleja en BD)" maxlength="100">
+        <span class="save-hint">⏎ para guardar</span>
+      </div>
+    </div>
+    <div class="cliente-card" data-estado="pendiente" id="mc0-2">
+      <div class="cliente-hdr-m0 sec-hdr" style="background:#8d2626;cursor:pointer" onclick="toggleCard('mc0-2')">
+        <span>🇲🇽</span>
+        <span onclick="copiarEmail(this,event)" title="Clic para copiar email" style="font-size:13px;font-weight:700;color:#fff;flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:5px"><span class="email-txt">ppedreros4@yahoo.com</span><span class="copy-hint" style="font-size:12px;opacity:.35;flex-shrink:0">⎘</span></span>
+        <span style="font-size:10px;color:rgba(255,255,255,.5)">ID 221315</span>
+        <span class="info-pill" style="background:rgba(255,255,255,.15);color:rgba(255,255,255,.7)">Sin motivo</span>
+        <span style="font-size:10px;color:rgba(255,255,255,.6)">Cierre 11/05/2026</span>
+        <span style="font-size:11px;color:#fff;font-weight:700">sin mov.</span>
+        <span class="estado-dot" id="dot-mc0-2"></span>
+        <span class="arrow-icon" id="arrow-mc0-2">▶</span>
+      </div>
+      <div class="cliente-body" id="body-mc0-2" style="display:none">
+        <button class="state-btn" id="rev-mc0-2" onclick="toggleState(event,'mc0-2','revisado')">👁 Revisado</button>
+        <button class="state-btn" id="esc-mc0-2" onclick="toggleState(event,'mc0-2','escalado')">⚠️ Escalar a TL</button>
+        <button class="state-btn" id="acomp-mc0-2" onclick="toggleState(event,'mc0-2','acompanando')">🤝 Acompañar</button>
+        <input class="nota-input" id="nota-mc0-2" type="text" placeholder="Nota rápida... (ej: opera en sistema pero no refleja en BD)" maxlength="100">
+        <span class="save-hint">⏎ para guardar</span>
+      </div>
+    </div>
+    <div style="text-align:center;padding:12px 0;color:#94a3b8;font-size:11px">+ 16 clientes más en producción</div>
+  </div>
+
+  <!-- CLIENTES M1 -->
+  <div id="p-m1" class="panel">
+
+    <!-- PACE CARD M1 -->
+    <div class="pace-card">
+      <div class="pace-head">
+        <div class="pace-title">Retención M1 — ritmo a día 13 de 31</div>
+        <div class="pace-explain">
+          Qué muestra: <strong>(resultado ÷ días del mes) × día de hoy</strong><br>
+          No es tu retención total — es la velocidad diaria normalizada para comparar los tres en la misma escala.
+        </div>
+      </div>
+      <div class="pace-rows">
+        <div class="pace-row">
+          <div class="pace-lbl">Deberías<small>a meta</small></div>
+          <div class="pace-bar-wrap"><div class="pace-bar" style="width:100%;background:linear-gradient(90deg,#3b82f6,#93c5fd)"></div></div>
+          <div class="pace-pct" style="color:#3b82f6">35.6%</div>
+          <div class="pace-anchor">→ cierra en <strong>85.0%</strong></div>
+        </div>
+        <div class="pace-row pace-row-current">
+          <div class="pace-lbl">Llevas<small>ritmo real</small></div>
+          <div class="pace-bar-wrap"><div class="pace-bar" style="width:74.7%;background:linear-gradient(90deg,#7c3aed,#a78bfa)"></div></div>
+          <div class="pace-pct" style="color:#7c3aed">26.6%</div>
+          <div class="pace-anchor">→ real acum. <strong>63.4%</strong></div>
+        </div>
+        <div class="pace-row">
+          <div class="pace-lbl">Abr<small>mismo punto</small></div>
+          <div class="pace-bar-wrap"><div class="pace-bar" style="width:97.5%;background:#94a3b8"></div></div>
+          <div class="pace-pct" style="color:#64748b">34.7%</div>
+          <div class="pace-anchor">→ cerró <strong>80.2%</strong></div>
+        </div>
+      </div>
+      <div class="pace-footer">
+        <span style="font-size:16px">⚠️</span>
+        <span class="pace-footer-txt">Tu ritmo está <strong>9.0pp bajo el necesario</strong> para llegar a 85% al cierre del mes.</span>
+        <span class="pace-days">18 días restantes</span>
+      </div>
+    </div>
+
+    <div class="info-row">
+      Clientes M1 sin retener — objetivo: al menos 1 transacción este mes.
+      <span class="fpill-sep"></span>
+      <strong>Combinación óptima:</strong> Sin contacto + Retuvo M0 + 🟢 100% → ~79% de retención
+    </div>
+
+    <!-- Filtros unificados -->
+    <div style="background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.04);display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <span class="fpill-label">Contacto</span>
+      <button class="fpill active">Todos (210)</button>
+      <button class="fpill">⚠️ Sin contacto (179)</button>
+      <button class="fpill">✅ Contactados (31)</button>
+      <span class="fpill-sep"></span>
+      <span class="fpill-label">Historial M0</span>
+      <button class="fpill active">Todos</button>
+      <button class="fpill">✓ Retuvo (167)</button>
+      <button class="fpill">No retuvo (43)</button>
+      <span class="fpill-sep"></span>
+      <span class="fpill-label">Frecuencia</span>
+      <button class="fpill active">Todos</button>
+      <button class="fpill">🟢 100% (13)</button>
+      <button class="fpill">🟡 67% (7)</button>
+      <button class="fpill">🟠 33% (4)</button>
+      <button class="fpill">⚫ 0% (1)</button>
+      <button class="fpill">— N/D (185)</button>
+      <div style="flex-basis:100%;height:1px;background:#f1f5f9;margin:2px 0"></div>
+      <span class="fpill-label">Estado hoy:</span>
+      <button class="fpill active" onclick="filtrarEstado('m1','todos',this)">Todos</button>
+      <button class="fpill" style="border-color:#fde68a;color:#92400e" onclick="filtrarEstado('m1','pendiente',this)">⏳ Sin revisar</button>
+      <button class="fpill" style="border-color:#bfdbfe;color:#1d4ed8" onclick="filtrarEstado('m1','revisado',this)">👁 Revisado</button>
+      <button class="fpill" style="border-color:#fed7aa;color:#c2410c" onclick="filtrarEstado('m1','escalado',this)">⚠️ Escalar a TL</button>
+      <button class="fpill" style="border-color:#ddd6fe;color:#6d28d9" onclick="filtrarEstado('m1','acompanando',this)">🤝 Acompañar</button>
+    </div>
+
+    <!-- Tarjetas M1 -->
+    <div class="cliente-card" data-estado="pendiente" id="mc1-1">
+      <div class="sec-hdr" style="background:#6a1b9a;cursor:pointer;user-select:none" onclick="toggleCard('mc1-1')">
+        <span>🇨🇴</span>
+        <span onclick="copiarEmail(this,event)" title="Clic para copiar email" style="font-size:13px;font-weight:700;color:#fff;flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:5px"><span class="email-txt">carlos.reyes.89@gmail.com</span><span class="copy-hint" style="font-size:12px;opacity:.35;flex-shrink:0">⎘</span></span>
+        <span style="font-size:10px;color:rgba(255,255,255,.5)">ID 445823</span>
+        <span class="info-pill" style="background:#fff3e0;color:#e65100;border:1px solid #ffcc8030">⚠️ Sin contacto</span>
+        <span class="info-pill" style="background:rgba(255,255,255,.18);color:rgba(255,255,255,.9)">✓ Retuvo M0</span>
+        <span class="info-pill" style="background:rgba(46,125,50,.35);color:#a5d6a7;border:1px solid rgba(76,175,80,.4)">🟢 100%</span>
+        <span class="estado-dot" id="dot-mc1-1"></span>
+        <span class="arrow-icon" id="arrow-mc1-1">▶</span>
+      </div>
+      <div class="cliente-body" id="body-mc1-1" style="display:none">
+        <button class="state-btn" id="rev-mc1-1" onclick="toggleState(event,'mc1-1','revisado')">👁 Revisado</button>
+        <button class="state-btn" id="esc-mc1-1" onclick="toggleState(event,'mc1-1','escalado')">⚠️ Escalar a TL</button>
+        <button class="state-btn" id="acomp-mc1-1" onclick="toggleState(event,'mc1-1','acompanando')">🤝 Acompañar</button>
+        <input class="nota-input" id="nota-mc1-1" type="text" placeholder="Nota rápida... (ej: opera en sistema pero no refleja en BD)" maxlength="100">
+        <span class="save-hint">⏎ para guardar</span>
+      </div>
+    </div>
+    <div class="cliente-card" data-estado="pendiente" id="mc1-2">
+      <div class="sec-hdr" style="background:#6a1b9a;cursor:pointer;user-select:none" onclick="toggleCard('mc1-2')">
+        <span>🇨🇱</span>
+        <span onclick="copiarEmail(this,event)" title="Clic para copiar email" style="font-size:13px;font-weight:700;color:#fff;flex:1;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:5px"><span class="email-txt">m.fernandez.cl@outlook.com</span><span class="copy-hint" style="font-size:12px;opacity:.35;flex-shrink:0">⎘</span></span>
+        <span style="font-size:10px;color:rgba(255,255,255,.5)">ID 889012</span>
+        <span class="info-pill" style="background:#fff3e0;color:#e65100;border:1px solid #ffcc8030">⚠️ Sin contacto</span>
+        <span class="info-pill" style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.55)">No retuvo M0</span>
+        <span class="info-pill" style="background:rgba(0,121,107,.3);color:#80cbc4;border:1px solid rgba(0,150,136,.35)">🟡 67%</span>
+        <span class="estado-dot" id="dot-mc1-2"></span>
+        <span class="arrow-icon" id="arrow-mc1-2">▶</span>
+      </div>
+      <div class="cliente-body" id="body-mc1-2" style="display:none">
+        <button class="state-btn" id="rev-mc1-2" onclick="toggleState(event,'mc1-2','revisado')">👁 Revisado</button>
+        <button class="state-btn" id="esc-mc1-2" onclick="toggleState(event,'mc1-2','escalado')">⚠️ Escalar a TL</button>
+        <button class="state-btn" id="acomp-mc1-2" onclick="toggleState(event,'mc1-2','acompanando')">🤝 Acompañar</button>
+        <input class="nota-input" id="nota-mc1-2" type="text" placeholder="Nota rápida... (ej: opera en sistema pero no refleja en BD)" maxlength="100">
+        <span class="save-hint">⏎ para guardar</span>
+      </div>
+    </div>
+    <div style="text-align:center;padding:12px 0;color:#94a3b8;font-size:11px">+ 208 clientes más en producción</div>
+
+  </div>
+</div>
+
+<script>
+function toggleCard(id){
+  var body=document.getElementById('body-'+id);
+  var arrow=document.getElementById('arrow-'+id);
+  var open=body.style.display==='flex';
+  body.style.display=open?'none':'flex';
+  if(arrow) arrow.classList.toggle('open',!open);
+}
+
+function toggleState(e,id,tipo){
+  e.stopPropagation();
+  var card=document.getElementById(id);
+  var dot=document.getElementById('dot-'+id);
+  var btnMap={revisado:'rev-'+id, escalado:'esc-'+id, acompanando:'acomp-'+id};
+  var classMap={revisado:'rev-on', escalado:'esc-on', acompanando:'acomp-on'};
+  var btn=document.getElementById(btnMap[tipo]);
+  if(!btn)return;
+  var isOn=btn.classList.toggle(classMap[tipo]);
+  /* Escalar a TL y Acompañar auto-activan Revisado */
+  if((tipo==='escalado'||tipo==='acompanando')&&isOn){
+    var revBtn=document.getElementById('rev-'+id);
+    if(revBtn&&!revBtn.classList.contains('rev-on'))revBtn.classList.add('rev-on');
+  }
+  /* prioridad de estado: escalado > acompanando > revisado > pendiente */
+  var escOn=document.getElementById('esc-'+id)&&document.getElementById('esc-'+id).classList.contains('esc-on');
+  var acOn=document.getElementById('acomp-'+id)&&document.getElementById('acomp-'+id).classList.contains('acomp-on');
+  var revOn=document.getElementById('rev-'+id)&&document.getElementById('rev-'+id).classList.contains('rev-on');
+  var estado=escOn?'escalado':(acOn?'acompanando':(revOn?'revisado':'pendiente'));
+  card.dataset.estado=estado;
+  /* punto de color en el header */
+  var dotColors={escalado:'#ea580c',acompanando:'#7c3aed',revisado:'#3b82f6',pendiente:'transparent'};
+  if(dot){
+    dot.style.background=dotColors[estado]||'transparent';
+    dot.classList.toggle('visible',estado!=='pendiente');
+  }
+}
+
+function filtrarEstado(panel,estado,pillEl){
+  /* quitar active de los pills de estado del panel */
+  var container=pillEl.closest('[style*="flex-wrap"]');
+  container.querySelectorAll('.fpill').forEach(function(p){
+    /* solo los pills de este grupo (Estado hoy — los últimos 4) */
+    if(p.getAttribute('onclick')&&p.getAttribute('onclick').indexOf('filtrarEstado')>=0){
+      p.classList.remove('active');
+    }
+  });
+  pillEl.classList.add('active');
+  /* filtrar cards con data-estado */
+  var panelEl=document.getElementById('p-'+panel);
+  if(!panelEl)return;
+  panelEl.querySelectorAll('.cliente-card').forEach(function(card){
+    if(estado==='todos'){card.style.display='';return;}
+    card.style.display=card.dataset.estado===estado?'':'none';
+  });
+}
+
+function copiarEmail(el,e){
+  e.stopPropagation();
+  var t=(el.querySelector('.email-txt')||el).textContent.trim();
+  navigator.clipboard.writeText(t).then(function(){
+    el.classList.add('copied');
+    setTimeout(function(){el.classList.remove('copied');},1500);
+  });
+}
+function irTab(id){
+  var found=null;
+  document.querySelectorAll('.tab').forEach(function(t){
+    if(t.getAttribute('onclick')&&t.getAttribute('onclick').indexOf("'"+id+"'")>=0) found=t;
+  });
+  if(found) found.click();
+}
+function showTab(id,btn){
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('p-'+id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0,0);
+}
+(function(){
+  var ctx=document.getElementById('chartTrend');
+  if(!ctx)return;
+  new Chart(ctx.getContext('2d'),{
+    type:'line',
+    data:{
+      labels:['Ene','Feb','Mar','Abr','May'],
+      datasets:[
+        {label:'M0',data:[60.2,95.1,97.2,91.4,86.0],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.07)',tension:.3,pointBackgroundColor:'#3b82f6',pointRadius:4,fill:true},
+        {label:'M1',data:[82.1,70.5,75.2,80.2,63.4],borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,.06)',tension:.3,pointBackgroundColor:'#8b5cf6',pointRadius:4,fill:true},
+        {label:'Meta M0',data:[95,95,95,95,95],borderColor:'#3b82f6',borderDash:[5,4],borderWidth:1,pointRadius:0,fill:false},
+        {label:'Meta M1',data:[85,85,85,85,85],borderColor:'#8b5cf6',borderDash:[5,4],borderWidth:1,pointRadius:0,fill:false}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{position:'bottom',labels:{boxWidth:8,font:{size:11},padding:16,usePointStyle:true}},
+        tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+c.raw+'%';}}},
+        datalabels:{display:false}
+      },
+      scales:{
+        y:{min:60,max:100,ticks:{callback:function(v){return v+'%';},font:{size:10},color:'#94a3b8'},grid:{color:'#f1f5f9'},border:{display:false}},
+        x:{ticks:{font:{size:11},color:'#64748b'},grid:{display:false},border:{display:false}}
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

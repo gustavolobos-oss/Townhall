@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>VibeRetention — AI Townhall</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#fff;overflow:hidden;user-select:none}
+.deck{width:100vw;height:100vh;position:relative}
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:32px 52px;opacity:0;pointer-events:none;transition:opacity .3s ease}
+.slide.active{opacity:1;pointer-events:all}
+.s-dark{background:#0f172a}
+.s-blue{background:linear-gradient(135deg,#1e3a8a,#1d4ed8)}
+.s-white{background:#f1f5f9;color:#0f172a}
+.s-meme{background:#09090b}
+.progress{position:fixed;bottom:0;left:0;height:4px;background:linear-gradient(90deg,#3b82f6,#8b5cf6);transition:width .3s ease;z-index:100}
+.slide-num{position:fixed;bottom:12px;right:18px;font-size:11px;color:rgba(255,255,255,.2);z-index:100;letter-spacing:1px}
+.hint{position:fixed;bottom:12px;left:18px;font-size:11px;color:rgba(255,255,255,.15);z-index:100}
+
+/* Type */
+.tag{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;opacity:.4;margin-bottom:18px}
+h1{font-size:clamp(52px,8vw,110px);font-weight:900;line-height:1.0}
+h2{font-size:clamp(30px,5vw,72px);font-weight:800;line-height:1.1}
+.lead{font-size:clamp(16px,2.2vw,26px);line-height:1.65;opacity:.75}
+.body{font-size:clamp(14px,1.8vw,21px);line-height:1.75;opacity:.8}
+
+/* KPIs */
+.kpi-row{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.kpi{background:rgba(255,255,255,.12);border-radius:16px;padding:22px 32px;text-align:center}
+.kpi-n{font-size:clamp(32px,4.5vw,56px);font-weight:900;line-height:1}
+.kpi-l{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:.5;margin-top:8px}
+
+/* Meme */
+.meme{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.7)}
+.meme-cap{padding:16px 22px;font-family:Impact,'Arial Black',sans-serif;font-size:clamp(17px,2.3vw,26px);text-align:center;text-transform:uppercase;background:#111;color:#fff}
+
+/* Sistemas */
+.sys-row{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+.sys-pill{background:#1e293b;border-radius:10px;padding:12px 20px;font-size:clamp(13px,1.6vw,18px);font-weight:700}
+.sys-plus{font-size:22px;opacity:.3}
+
+/* Ingredientes */
+.ing-row{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+.ing-pill{border-radius:10px;padding:12px 22px;font-size:clamp(13px,1.6vw,17px);font-weight:700}
+
+/* Flujo */
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.flow-box{background:rgba(255,255,255,.1);border-radius:12px;padding:16px 20px;font-size:clamp(12px,1.5vw,16px);font-weight:700;text-align:center;line-height:1.5}
+.flow-arr{font-size:22px;opacity:.3}
+
+/* Ba */
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%}
+.ba-col{background:rgba(255,255,255,.06);border-radius:16px;padding:26px 28px}
+.ba-col.bad {border-top:3px solid #ef4444}
+.ba-col.good{border-top:3px solid #22c55e}
+.ba-lbl{font-size:10px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;opacity:.35;margin-bottom:14px}
+.ba-col ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.ba-col li{font-size:clamp(13px,1.6vw,17px);padding-left:24px;position:relative;opacity:.8;line-height:1.4}
+.ba-col.bad  li::before{content:'✗';position:absolute;left:0;color:#f87171;font-weight:700}
+.ba-col.good li::before{content:'✓';position:absolute;left:0;color:#4ade80;font-weight:700}
+
+/* Insights */
+.ins-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;width:100%}
+.ins-card{background:rgba(255,255,255,.06);border-radius:18px;padding:26px 22px}
+
+/* Impact */
+.imp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;width:100%;margin-top:24px}
+.imp-card{background:rgba(255,255,255,.07);border-radius:16px;padding:22px 18px;text-align:center}
+.imp-n{font-size:clamp(28px,4vw,50px);font-weight:900;line-height:1;margin-bottom:8px}
+.imp-l{font-size:clamp(11px,1.2vw,14px);opacity:.5;line-height:1.45}
+
+/* Status */
+.st{border-left:4px solid;border-radius:10px;padding:16px 22px;margin-bottom:12px;width:100%}
+
+/* CTA */
+.cta{display:inline-flex;align-items:center;gap:12px;background:#fff;font-weight:800;font-size:clamp(16px,2vw,22px);padding:18px 40px;border-radius:14px;cursor:pointer;border:none;transition:transform .15s,box-shadow .15s;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.cta:hover{transform:translateY(-3px);box-shadow:0 16px 48px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- ══ 1. PORTADA ══ -->
+<div class="slide s-blue active">
+  <div style="text-align:center;width:100%">
+    <div class="tag">AI Townhall · Mayo 2026</div>
+    <h1 style="font-size:clamp(70px,11vw,130px);margin-bottom:16px">
+      Vibe<span style="opacity:.45">Retention</span>
+    </h1>
+    <p class="lead" style="max-width:580px;margin:0 auto 48px;font-size:clamp(18px,2.5vw,28px)">
+      El reporte diario de retención que nadie pidió,<br>pero que todos necesitaban.
+    </p>
+    <div class="kpi-row" style="margin-bottom:48px">
+      <div class="kpi"><div class="kpi-n">18</div><div class="kpi-l">Agentes CX</div></div>
+      <div class="kpi"><div class="kpi-n">8 AM</div><div class="kpi-l">Todos los días</div></div>
+      <div class="kpi"><div class="kpi-n">32d</div><div class="kpi-l">En producción</div></div>
+      <div class="kpi"><div class="kpi-n">4</div><div class="kpi-l">Tabs en un click</div></div>
+    </div>
+    <p style="opacity:.25;font-size:13px">Gustavo Lobos · TL CX · Global66 &nbsp;·&nbsp; → para avanzar</p>
+  </div>
+</div>
+
+<!-- ══ 2. LA NECESIDAD ══ -->
+<div class="slide s-dark">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:52px;max-width:1150px;width:100%;align-items:center">
+    <div>
+      <div class="tag">La necesidad</div>
+      <h2 style="font-size:clamp(28px,4.5vw,62px);margin-bottom:22px">
+        El equipo CX tiene<br>una meta mensual.
+      </h2>
+      <p class="body" style="margin-bottom:28px">
+        Retener clientes activos del mes (M0) y clientes del mes anterior (M1). Dos métricas. Dos poblaciones distintas. Un deadline: el último día del mes.
+      </p>
+      <p class="body" style="opacity:.5">La data siempre existió en Sheets. El problema era otro.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="background:rgba(255,255,255,.06);border-radius:16px;padding:24px 28px">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#60a5fa;opacity:.7;margin-bottom:14px">M0 — Clientes del mes activo</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="body" style="opacity:.6">Meta B2C</span>
+          <span style="font-size:clamp(28px,4vw,48px);font-weight:900;color:#60a5fa">95%</span>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.06);border-radius:16px;padding:24px 28px">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#a78bfa;opacity:.7;margin-bottom:14px">M1 — Clientes del mes anterior</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="body" style="opacity:.6">Meta B2C</span>
+          <span style="font-size:clamp(28px,4vw,48px);font-weight:900;color:#a78bfa">85%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 3. EL PROBLEMA ══ -->
+<div class="slide s-meme">
+  <div style="text-align:center;max-width:1150px;width:100%">
+    <div class="tag" style="color:#475569">El problema</div>
+    <h2 style="font-size:clamp(26px,4vw,58px);margin-bottom:20px">
+      Para saber qué hacer hoy,<br>un agente necesitaba...
+    </h2>
+    <div class="sys-row" style="margin-bottom:16px">
+      <div class="sys-pill">Salesforce</div>
+      <div class="sys-plus">+</div>
+      <div class="sys-pill">Mambu</div>
+      <div class="sys-plus">+</div>
+      <div class="sys-pill">Admin</div>
+      <div class="sys-plus">+</div>
+      <div class="sys-pill">Tableau del TL</div>
+    </div>
+    <p class="body" style="opacity:.45;margin-bottom:16px">Y además responder en su cabeza:</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:22px">
+      <span style="background:#1e293b;border-radius:8px;padding:8px 16px;font-size:clamp(12px,1.4vw,15px);opacity:.8">¿Quién es prioritario hoy?</span>
+      <span style="background:#1e293b;border-radius:8px;padding:8px 16px;font-size:clamp(12px,1.4vw,15px);opacity:.8">¿Cuánto lleva sin operar?</span>
+      <span style="background:#1e293b;border-radius:8px;padding:8px 16px;font-size:clamp(12px,1.4vw,15px);opacity:.8">¿Ya lo contacté?</span>
+      <span style="background:#1e293b;border-radius:8px;padding:8px 16px;font-size:clamp(12px,1.4vw,15px);opacity:.8">¿Qué producto tiene?</span>
+      <span style="background:#7f1d1d;border-radius:8px;padding:8px 16px;font-size:clamp(12px,1.4vw,15px);color:#fca5a5">¿Por qué no ha operado?</span>
+    </div>
+    <img src="https://media1.tenor.com/m/Jsyj18nP2FYAAAAd/confused-math.gif"
+         style="height:200px;border-radius:12px;object-fit:cover;display:block;margin:0 auto">
+    <p style="margin-top:14px;opacity:.25;font-size:13px">Eso. Para cada cliente. Todos los días.</p>
+  </div>
+</div>
+
+<!-- ══ 4. CÓMO SE CREÓ ══ -->
+<div class="slide s-dark">
+  <div style="text-align:center;max-width:1050px;width:100%">
+    <div class="tag">Cómo se creó</div>
+    <h2 style="font-size:clamp(28px,4.5vw,64px);margin-bottom:24px">
+      Azúcar. Especias.<br>Todo lo rico. Más el Chemical X.
+    </h2>
+    <div class="ing-row">
+      <div class="ing-pill" style="background:rgba(96,165,250,.15);color:#93c5fd">📊 Google Sheets</div>
+      <div class="sys-plus">+</div>
+      <div class="ing-pill" style="background:rgba(167,139,250,.15);color:#c4b5fd">⚙️ Apps Script</div>
+      <div class="sys-plus">+</div>
+      <div class="ing-pill" style="background:rgba(52,211,153,.15);color:#6ee7b7">📋 Casos Salesforce</div>
+      <div class="sys-plus">+</div>
+      <div class="ing-pill" style="background:rgba(251,191,36,.2);color:#fde68a;border:1px solid rgba(251,191,36,.3)">⚡ Claude IA</div>
+    </div>
+    <div style="margin:20px 0 12px;text-align:center">
+      <img src="https://i.imgflip.com/1l4uwc.jpg"
+           alt="Profesor Utonium preparando la fórmula — secuencia"
+           style="max-height:200px;max-width:90%;border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.65);object-fit:contain">
+    </div>
+    <p class="body" style="opacity:.6;max-width:620px;margin:0 auto">
+      Sin escribir una sola línea de código. Instrucciones en lenguaje natural → Claude genera → se prueba → se itera. Sesión tras sesión.
+    </p>
+  </div>
+</div>
+
+<!-- ══ 5. CÓMO FUNCIONA ══ -->
+<div class="slide s-dark">
+  <div style="text-align:center;max-width:1100px;width:100%">
+    <div class="tag">Cómo funciona</div>
+    <h2 style="font-size:clamp(28px,4.5vw,64px);margin-bottom:36px">
+      Un email. Un click.<br>Todo el contexto.
+    </h2>
+    <div class="flow" style="margin-bottom:40px">
+      <div class="flow-box">📊<br><small style="opacity:.55">Sheets + SF</small></div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box">⚙️<br><small style="opacity:.55">Apps Script</small></div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box">🤖<br><small style="opacity:.55">IA personaliza</small></div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box">📧<br><small style="opacity:.55">Email 8 AM</small></div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box">🌐<br><small style="opacity:.55">Web app</small></div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box">✅<br><small style="opacity:.55">Agente actúa</small></div>
+    </div>
+    <div style="background:rgba(255,255,255,.05);border-radius:18px;padding:28px 36px;max-width:780px;margin:0 auto;text-align:left">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="body">🤖 La IA lee el historial de <strong>cada cliente</strong> — producto, días sin operar, razón del caso — y genera recomendaciones personalizadas, no genéricas</div>
+        <div class="body">💾 El análisis se guarda al enviar el email — el web app lo muestra sin volver a llamar a Claude</div>
+        <div class="body">🎯 El agente llega a su trabajo con <strong>4 tabs listos</strong>: ritmo del día, casos a cerrar, clientes a retener, seguimiento M1</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 6. ESTADO HOY — NUEVA CAPA INTERACTIVA ══ -->
+<div class="slide s-dark">
+  <div style="max-width:1100px;width:100%">
+    <div class="tag" style="text-align:center">Actualización reciente</div>
+    <h2 style="text-align:center;font-size:clamp(24px,3.5vw,52px);margin-bottom:24px">El agente ya no solo lee.<br>Ahora también registra.</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="background:rgba(255,255,255,.06);border-radius:16px;padding:22px 24px">
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;margin-bottom:14px">Por cada cliente M0 y M1</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(29,78,216,.15);border-radius:10px;border:1.5px solid rgba(29,78,216,.3)">
+              <span style="font-size:16px">👁</span>
+              <div>
+                <div style="font-weight:700;color:#93c5fd;font-size:clamp(13px,1.5vw,16px)">Revisado</div>
+                <div style="font-size:11px;opacity:.5;margin-top:2px">Visto y evaluado — el agente lo procesó</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(194,65,12,.15);border-radius:10px;border:1.5px solid rgba(194,65,12,.3)">
+              <span style="font-size:16px">⚠️</span>
+              <div>
+                <div style="font-weight:700;color:#fb923c;font-size:clamp(13px,1.5vw,16px)">Escalar a TL</div>
+                <div style="font-size:11px;opacity:.5;margin-top:2px">Necesita intervención del líder</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(109,40,217,.15);border-radius:10px;border:1.5px solid rgba(109,40,217,.3)">
+              <span style="font-size:16px">🤝</span>
+              <div>
+                <div style="font-weight:700;color:#c4b5fd;font-size:clamp(13px,1.5vw,16px)">Acompañar</div>
+                <div style="font-size:11px;opacity:.5;margin-top:2px">Seguimiento activo — gestión en curso</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="background:rgba(255,255,255,.06);border-radius:16px;padding:22px 24px">
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;margin-bottom:14px">Por qué importa</div>
+          <div class="body" style="font-size:clamp(12px,1.4vw,15px);margin-bottom:12px">Los estados persisten en Apps Script — el agente puede abrir el reporte en otro momento y el contexto sigue ahí.</div>
+          <div class="body" style="font-size:clamp(12px,1.4vw,15px);margin-bottom:12px">El TL filtra por "Escalar a TL" y ve qué casos necesitan atención — sin Slack de por medio.</div>
+          <div class="body" style="font-size:clamp(12px,1.4vw,15px);opacity:.5">Sin formularios. Sin otro sistema. Directamente en la pantalla del reporte.</div>
+        </div>
+        <div style="background:rgba(34,197,94,.06);border-radius:12px;padding:14px 18px;border:1px solid rgba(34,197,94,.2)">
+          <div style="font-size:clamp(12px,1.4vw,15px);color:#86efac;font-weight:700">Escalar a TL y Acompañar activan "Revisado" automáticamente — el agente nunca olvida marcar que lo vio.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 7. DEMO EN VIVO ══ -->
+<div class="slide s-dark">
+  <div style="text-align:center;max-width:860px;width:100%">
+    <div class="tag">Demo en vivo</div>
+    <h2 style="font-size:clamp(30px,5vw,70px);margin-bottom:16px">
+      Así se ve<br>para un agente.
+    </h2>
+    <p class="lead" style="margin-bottom:40px">Esto es lo que recibe un agente CX cada mañana.</p>
+    <div style="background:rgba(255,255,255,.06);border-radius:20px;padding:28px 36px;margin-bottom:40px;text-align:left;max-width:680px;margin-left:auto;margin-right:auto">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;align-items:center;gap:18px">
+          <span style="font-size:34px;flex-shrink:0">📧</span>
+          <div>
+            <div style="font-weight:800;font-size:clamp(14px,1.8vw,20px);margin-bottom:4px">"Agente CX, tu reporte del día 13"</div>
+            <div class="body" style="font-size:clamp(12px,1.4vw,16px);opacity:.5">3 para cerrar hoy · 5 para retener · 12 clientes M1</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:18px">
+          <span style="font-size:34px;flex-shrink:0">🖱️</span>
+          <div>
+            <div style="font-weight:800;font-size:clamp(14px,1.8vw,20px);margin-bottom:4px">Click en "Ver mi reporte completo →"</div>
+            <div class="body" style="font-size:clamp(12px,1.4vw,16px);opacity:.5">Web app — sin login, sin otro sistema</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:18px">
+          <span style="font-size:34px;flex-shrink:0">🎯</span>
+          <div>
+            <div style="font-weight:800;font-size:clamp(14px,1.8vw,20px);margin-bottom:4px">Ritmo del día · Orden de trabajo · Análisis IA</div>
+            <div class="body" style="font-size:clamp(12px,1.4vw,16px);opacity:.5">Todo en una pantalla, sin cruzar sistemas</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="cta" style="color:#1d4ed8" onclick="window.open('preview_webapp.html','_blank');event.stopPropagation()">
+      🚀 Abrir demo en vivo
+    </button>
+  </div>
+</div>
+
+<!-- ══ 7. LO QUE DICE LA IA ══ -->
+<div class="slide s-dark">
+  <div style="max-width:1100px;width:100%">
+    <div class="tag" style="text-align:center">El corazón del sistema — lo que ningún script puede hacer</div>
+    <h2 style="text-align:center;font-size:clamp(22px,3.5vw,48px);margin-bottom:22px">La IA lee el historial completo<br>y razona, no solo clasifica.</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+
+      <div style="background:rgba(139,92,246,.1);border-radius:18px;padding:22px 24px;border:1px solid rgba(139,92,246,.25)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <span style="font-size:18px">🤖</span>
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#a78bfa">Síntesis de Claude — libre, no templated</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="body" style="font-size:clamp(11px,1.3vw,14px);padding-left:12px;border-left:2px solid rgba(167,139,250,.5);line-height:1.6">"Tienes 3 clientes con Compliance abierto más de 14 días. No son casos separados — es el mismo cuello de botella. Escálalos <strong>juntos</strong> a OPs antes del mediodía, no uno por uno."</div>
+          <div class="body" style="font-size:clamp(11px,1.3vw,14px);padding-left:12px;border-left:2px solid rgba(167,139,250,.5);line-height:1.6">"Este cliente M1 transaccionó los días 2 y 4 del mes pasado — no es inactivo por hábito, algo lo bloqueó este mes. Una llamada hoy tiene alta probabilidad de retener."</div>
+          <div class="body" style="font-size:clamp(11px,1.3vw,14px);padding-left:12px;border-left:2px solid rgba(167,139,250,.5);line-height:1.6">"Con los 3 casos de CERRAR HOY ya tienes ~2pp recuperados sin llamadas extra. Empieza ahí, luego pasa a RETENER."</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="background:rgba(239,68,68,.07);border-radius:14px;padding:16px 20px;border-left:3px solid #ef4444">
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#f87171;margin-bottom:8px">Cliente M0 · Compliance · 21 días sin respuesta</div>
+          <div class="body" style="font-size:clamp(11px,1.3vw,14px);margin-bottom:8px;opacity:.75">Caso abierto desde el día 2 del mes. Producto: cuenta + tarjeta. Sin historial de contacto previo exitoso por email.</div>
+          <div style="background:rgba(239,68,68,.18);border-radius:8px;padding:9px 13px;font-size:clamp(11px,1.3vw,13px);font-weight:700;color:#fca5a5">→ Llamada directa, no email · antes de las 11 AM · si no responde: escalar a OPs hoy mismo</div>
+        </div>
+        <div style="background:rgba(139,92,246,.07);border-radius:14px;padding:16px 20px;border-left:3px solid #8b5cf6">
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#c4b5fd;margin-bottom:8px">Cliente M1 · Operó días 2 y 4 en abril · inactivo mayo</div>
+          <div class="body" style="font-size:clamp(11px,1.3vw,14px);margin-bottom:8px;opacity:.75">Patrón: alta frecuencia de operación en inicio de mes. 13 días sin transacción = ruptura de hábito, no abandono.</div>
+          <div style="background:rgba(139,92,246,.18);border-radius:8px;padding:9px 13px;font-size:clamp(11px,1.3vw,13px);font-weight:700;color:#c4b5fd">→ WhatsApp con recordatorio simple · alta probabilidad · no necesita incentivo</div>
+        </div>
+        <div style="background:rgba(15,23,42,.6);border-radius:10px;padding:11px 16px;border:1px solid rgba(255,255,255,.07)">
+          <div style="font-size:11px;opacity:.4;line-height:1.55">Un script dice: <em>"compliance → contactar"</em>. La IA dice: cuándo, cómo, por qué ese cliente específico, y en qué orden.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ 8. LO QUE LOS DATOS REVELARON ══ -->
+<div class="slide s-dark">
+  <div style="max-width:1150px;width:100%">
+    <div class="tag" style="text-align:center">23.000 clientes analizados con IA · Ene–Abr 2026</div>
+    <h2 style="text-align:center;font-size:clamp(26px,4vw,58px);margin-bottom:28px">Tres patrones que<br>cambian cómo priorizamos.</h2>
+    <div class="ins-grid">
+
+      <div class="ins-card" style="border-top:3px solid #8b5cf6">
+        <div class="tag" style="color:#a78bfa;margin-bottom:14px">¿Vale la pena retener en M0?</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(34,197,94,.1);border-radius:10px;padding:12px 16px">
+            <span class="body" style="font-size:clamp(12px,1.4vw,15px)">Retenido en M0</span>
+            <span style="font-size:clamp(22px,3vw,36px);font-weight:900;color:#4ade80">75.1%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(239,68,68,.1);border-radius:10px;padding:12px 16px">
+            <span class="body" style="font-size:clamp(12px,1.4vw,15px)">No retenido en M0</span>
+            <span style="font-size:clamp(22px,3vw,36px);font-weight:900;color:#f87171">37.7%</span>
+          </div>
+        </div>
+        <div style="background:rgba(139,92,246,.15);border-radius:10px;padding:14px;text-align:center">
+          <div style="font-size:clamp(24px,3.5vw,42px);font-weight:900;color:#c4b5fd">+37pp</div>
+          <div style="font-size:12px;opacity:.55;margin-top:4px">de probabilidad M1 si retienes en M0</div>
+        </div>
+        <p style="font-size:11px;opacity:.3;margin-top:12px">n = 23.484 clientes</p>
+      </div>
+
+      <div class="ins-card" style="border-top:3px solid #f59e0b">
+        <div class="tag" style="color:#fbbf24;margin-bottom:14px">¿Cuándo actuar?</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:8px">
+            <span class="body" style="font-size:clamp(12px,1.3vw,15px)">Día 0</span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:70px;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><div style="width:100%;height:100%;background:#4ade80;border-radius:4px"></div></div>
+              <span style="font-size:clamp(16px,2vw,22px);font-weight:800;color:#4ade80">73.4%</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:8px">
+            <span class="body" style="font-size:clamp(12px,1.3vw,15px)">Día 1–3</span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:70px;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><div style="width:95.5%;height:100%;background:#fbbf24;border-radius:4px"></div></div>
+              <span style="font-size:clamp(16px,2vw,22px);font-weight:800;color:#fbbf24">70.1%</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:8px">
+            <span class="body" style="font-size:clamp(12px,1.3vw,15px)">Día 4–7</span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:70px;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><div style="width:94.2%;height:100%;background:#fb923c;border-radius:4px"></div></div>
+              <span style="font-size:clamp(16px,2vw,22px);font-weight:800;color:#fb923c">69.1%</span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:8px">
+            <span class="body" style="font-size:clamp(12px,1.3vw,15px)">Día 8–15</span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:70px;height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><div style="width:89.3%;height:100%;background:#ef4444;border-radius:4px"></div></div>
+              <span style="font-size:clamp(16px,2vw,22px);font-weight:800;color:#ef4444">65.5%</span>
+            </div>
+          </div>
+        </div>
+        <div style="background:rgba(245,158,11,.12);border-radius:10px;padding:12px 14px;text-align:center">
+          <div style="font-size:clamp(13px,1.6vw,16px);font-weight:700;color:#fde68a">Cada día que pasa → ~1pp menos</div>
+        </div>
+        <p style="font-size:11px;opacity:.3;margin-top:12px">n = 28.818 interacciones</p>
+      </div>
+
+      <div class="ins-card" style="border-top:3px solid #ef4444">
+        <div class="tag" style="color:#f87171;margin-bottom:14px">¿Qué genera más fricción?</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(239,68,68,.1);border-radius:8px;border-left:3px solid #ef4444">
+            <span class="body" style="font-size:clamp(11px,1.3vw,14px)">Compliance</span>
+            <span style="font-size:clamp(18px,2.2vw,26px);font-weight:900;color:#f87171">64.9%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:8px;border-left:3px solid #f97316">
+            <span class="body" style="font-size:clamp(11px,1.3vw,14px)">Escalado OPs</span>
+            <span style="font-size:clamp(18px,2.2vw,26px);font-weight:900;color:#fb923c">67.2%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,.04);border-radius:8px;border-left:3px solid #94a3b8">
+            <span class="body" style="font-size:clamp(11px,1.3vw,14px)">Docs pendientes</span>
+            <span style="font-size:clamp(18px,2.2vw,26px);font-weight:900;color:#94a3b8">70.4%</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(34,197,94,.08);border-radius:8px;border-left:3px solid #22c55e">
+            <span class="body" style="font-size:clamp(11px,1.3vw,14px)">Sin escalamiento</span>
+            <span style="font-size:clamp(18px,2.2vw,26px);font-weight:900;color:#4ade80">72.0%</span>
+          </div>
+        </div>
+        <div style="background:rgba(239,68,68,.12);border-radius:10px;padding:12px 14px;text-align:center">
+          <div style="font-size:clamp(13px,1.6vw,16px);font-weight:700;color:#fca5a5">Compliance → señal de alerta temprana</div>
+        </div>
+        <p style="font-size:11px;opacity:.3;margin-top:12px">n = 28.818 · Ene–Abr 2026</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ 8. RESULTADOS ══ -->
+<div class="slide s-white">
+  <div style="max-width:960px;width:100%;text-align:center">
+    <div class="tag" style="color:#64748b">Los resultados — sin filtros</div>
+    <h2 style="color:#0f172a;font-size:clamp(28px,4.5vw,64px);margin-bottom:28px">Un año de historial.<br>Una tendencia real.</h2>
+    <table style="width:100%;border-collapse:collapse;color:#0f172a;font-size:clamp(14px,1.7vw,19px);margin-bottom:20px">
+      <thead>
+        <tr>
+          <th style="text-align:left;padding:10px 16px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;border-bottom:2px solid #e2e8f0">Período</th>
+          <th style="padding:10px 16px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;border-bottom:2px solid #e2e8f0">M0 promedio</th>
+          <th style="padding:10px 16px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;border-bottom:2px solid #e2e8f0">M1 promedio</th>
+          <th style="padding:10px 16px;border-bottom:2px solid #e2e8f0"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align:left;padding:16px;border-bottom:1px solid #f1f5f9">H1 2025 — Ene a May</td>
+          <td style="padding:16px;text-align:center;border-bottom:1px solid #f1f5f9">90.1%</td>
+          <td style="padding:16px;text-align:center;border-bottom:1px solid #f1f5f9">73.3%</td>
+          <td style="padding:16px;text-align:center;border-bottom:1px solid #f1f5f9;color:#94a3b8;font-size:13px">línea base</td>
+        </tr>
+        <tr>
+          <td style="text-align:left;padding:16px;border-bottom:1px solid #f1f5f9">H2 2025 — Jun a Dic</td>
+          <td style="padding:16px;text-align:center;border-bottom:1px solid #f1f5f9;color:#16a34a;font-weight:800">93.3%</td>
+          <td style="padding:16px;text-align:center;border-bottom:1px solid #f1f5f9;color:#16a34a;font-weight:800">81.8%</td>
+          <td style="padding:16px;text-align:center;border-bottom:1px solid #f1f5f9;color:#16a34a;font-size:13px;font-weight:700">+3.2pp · +8.5pp</td>
+        </tr>
+        <tr style="background:#eff6ff">
+          <td style="text-align:left;padding:16px;font-weight:700">Abril 2026 — primer mes completo</td>
+          <td style="padding:16px;text-align:center;color:#2563eb;font-weight:900">94.3%</td>
+          <td style="padding:16px;text-align:center;color:#2563eb;font-weight:900">79.4%</td>
+          <td style="padding:16px;text-align:center;color:#2563eb;font-size:13px;font-weight:700">deploy día 13</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:14px 22px;text-align:left">
+      <p style="color:#713f12;font-size:clamp(12px,1.4vw,15px);line-height:1.6">⚠️ <strong>Honestidad:</strong> La mejora H1→H2 2025 no es atribuible solo a la herramienta — el equipo también cambió durante ese período. Lo que sí podemos decir: los números se sostienen y la visibilidad que antes no existía, ahora existe.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 9. LO QUE CAMBIÓ · LO QUE FALTA ══ -->
+<div class="slide s-dark">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:1150px;width:100%;align-items:start">
+    <div>
+      <div class="tag">Lo que cambió en nuestra área</div>
+      <h2 style="font-size:clamp(24px,3.5vw,50px);margin-bottom:24px">El antes y el ahora.</h2>
+      <div class="imp-grid" style="grid-template-columns:1fr 1fr;margin-top:0">
+        <div class="imp-card"><div class="imp-n" style="color:#60a5fa">4→1</div><div class="imp-l">sistemas para entender el día</div></div>
+        <div class="imp-card"><div class="imp-n" style="color:#4ade80">94.3%</div><div class="imp-l">M0 en Abril<br>primer mes completo</div></div>
+        <div class="imp-card"><div class="imp-n" style="color:#f472b6">8AM</div><div class="imp-l">visibilidad automática antes de arrancar</div></div>
+        <div class="imp-card"><div class="imp-n" style="color:#fb923c">0</div><div class="imp-l">agentes esperando el reporte del TL</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="tag">Sin filtros</div>
+      <h2 style="font-size:clamp(24px,3.5vw,50px);margin-bottom:24px">Lo que estamos afinando.</h2>
+      <div class="st" style="background:rgba(34,197,94,.07);border-color:#22c55e">
+        <div style="font-weight:800;font-size:clamp(13px,1.6vw,18px);color:#86efac;margin-bottom:6px">✅ En producción hoy</div>
+        <div class="body" style="font-size:clamp(12px,1.4vw,16px)">18 agentes · trigger 8 AM · IA cacheada · pace card · email + web app · Estado HOY (Revisado / Escalar TL / Acompañar)</div>
+      </div>
+      <div class="st" style="background:rgba(251,191,36,.07);border-color:#fbbf24">
+        <div style="font-weight:800;font-size:clamp(13px,1.6vw,18px);color:#fde68a;margin-bottom:6px">🔧 Afinando</div>
+        <div class="body" style="font-size:clamp(12px,1.4vw,16px)">Algunos procesos manuales de acceso a datos en vivo — tiempo de carga: 30–60 seg, objetivo menos de 10</div>
+      </div>
+      <div class="st" style="background:rgba(139,92,246,.07);border-color:#8b5cf6">
+        <div style="font-weight:800;font-size:clamp(13px,1.6vw,18px);color:#c4b5fd;margin-bottom:6px">🚀 Siguiente</div>
+        <div class="body" style="font-size:clamp(12px,1.4vw,16px)">Panel TL en tiempo real · alerta de riesgo M1 desde día 5 · predicción de cierre</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 10. CIERRE ══ -->
+<div class="slide s-blue">
+  <div style="text-align:center;max-width:760px;width:100%">
+    <div class="tag">Para cerrar</div>
+    <h1 style="font-size:clamp(42px,7vw,96px);margin-bottom:18px">Si entiendes el problema,<br>la IA te da las herramientas.</h1>
+    <p class="lead" style="font-size:clamp(18px,2.5vw,28px);margin-bottom:48px;max-width:600px;margin-left:auto;margin-right:auto">
+      Developers, producto, ops, CX — todos tenemos problemas reales y datos que ya existen.<br>La IA cierra la brecha entre el problema y la solución.
+    </p>
+    <div class="kpi-row" style="margin-bottom:44px">
+      <div class="kpi"><div class="kpi-n">18</div><div class="kpi-l">Agentes</div></div>
+      <div class="kpi"><div class="kpi-n">32d</div><div class="kpi-l">En prod.</div></div>
+      <div class="kpi"><div class="kpi-n">8AM</div><div class="kpi-l">Automático</div></div>
+      <div class="kpi"><div class="kpi-n">1</div><div class="kpi-l">TL sin código</div></div>
+    </div>
+    <p style="font-size:clamp(32px,5vw,64px);font-weight:900;margin-bottom:14px">Muchas gracias.</p>
+    <p style="opacity:.25;font-size:13px">gustavo.lobos@global66.com</p>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<div class="progress" id="prog" style="width:10%"></div>
+<div class="slide-num" id="snum">1 / 11</div>
+<div class="hint">← → · click para navegar</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const N = slides.length;
+let cur = 0;
+function go(n){
+  slides[cur].classList.remove('active');
+  cur = Math.max(0, Math.min(N-1, n));
+  slides[cur].classList.add('active');
+  document.getElementById('prog').style.width = ((cur+1)/N*100)+'%';
+  document.getElementById('snum').textContent = (cur+1)+' / '+N;
+}
+document.addEventListener('keydown', e=>{
+  if(['ArrowRight','ArrowDown',' '].includes(e.key)){e.preventDefault();go(cur+1);}
+  if(['ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();go(cur-1);}
+  if(e.key==='Home') go(0);
+  if(e.key==='End')  go(N-1);
+});
+document.querySelector('.deck').addEventListener('click', e=>{
+  if(e.target.closest('button,.cta')) return;
+  e.clientX > window.innerWidth/2 ? go(cur+1) : go(cur-1);
+});
+let tx=0;
+document.addEventListener('touchstart', e=>{ tx=e.touches[0].clientX; });
+document.addEventListener('touchend',   e=>{ const d=tx-e.changedTouches[0].clientX; if(Math.abs(d)>50) go(cur+(d>0?1:-1)); });
+</script>
+</body>
+</html>
